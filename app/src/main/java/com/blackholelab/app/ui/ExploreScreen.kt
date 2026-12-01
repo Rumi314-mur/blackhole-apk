@@ -89,6 +89,7 @@ fun ExploreScreen(
     var rendererRef by remember { mutableStateOf<BlackHoleRenderer?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showExportSheet by remember { mutableStateOf(false) }
 
     val viewportOffsetY = when {
         !uiState.uiVisible -> 0.0f
@@ -278,6 +279,13 @@ fun ExploreScreen(
                                 renderer.requestCleanFrameCapture { res ->
                                     viewModel.onCapturedBitmapReady(res)
                                 }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_export_studio), color = WarmAmber) },
+                            onClick = {
+                                menuExpanded = false
+                                showExportSheet = true
                             }
                         )
                         DropdownMenuItem(
@@ -556,6 +564,14 @@ fun ExploreScreen(
             scene = uiState.scene,
             viewModel = viewModel,
             onDismiss = viewModel::closeControlsSheet
+        )
+    }
+
+    if (showExportSheet) {
+        ExportSheet(
+            scene = uiState.scene,
+            currentAnimTimeSec = rendererRef?.currentAnimationTimeSec ?: 0f,
+            onDismiss = { showExportSheet = false }
         )
     }
 

@@ -16,6 +16,7 @@
     <string name="action_reset_camera">Reset Camera</string>
     <string name="action_reset_preset">Reset to Preset</string>
     <string name="action_save_frame">Save Frame (PNG)</string>
+    <string name="action_export_studio">Export Poster &amp; Video…</string>
     <string name="action_open_image">Open</string>
     <string name="action_share_image">Share</string>
     <string name="action_info">About &amp; Physics Info</string>
@@ -26,13 +27,25 @@
     <string name="action_done">Done</string>
     <string name="action_reset">Reset</string>
     <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
     <string name="action_more_options">More options</string>
     <string name="action_fullscreen_slider">Fullscreen slider</string>
     <string name="action_decrease">Decrease value</string>
     <string name="action_increase">Increase value</string>
 
-    <!-- Save Frame feedback -->
+    <!-- Save Frame & Stage 5 Exports -->
     <string name="save_frame_success">Saved clean PNG (%1$d × %2$d) to Pictures/BlackHoleLab</string>
+    <string name="export_sheet_title">Poster &amp; Video Export</string>
+    <string name="export_poster_title">4K Poster (3840 px long edge)</string>
+    <string name="export_poster_desc">Renders a clean, full-fidelity 3840 px PNG offscreen matching your current scene and orientation.</string>
+    <string name="export_poster_action">Export 3840 px Poster</string>
+    <string name="export_video_title">12s Seamless Orbit Video (1080p / 30 fps)</string>
+    <string name="export_video_desc">Renders 360 distinct frames spanning one full revolution (no duplicated end frame) via hardware H.264 MediaCodec and saves MP4 to Movies/BlackHoleLab.</string>
+    <string name="export_video_action">Export 12s Orbit Video</string>
+    <string name="export_video_progress">Rendering frame %1$d / %2$d…</string>
+    <string name="export_video_success">Saved %1$d × %2$d MP4 (%3$d frames) to Movies/BlackHoleLab</string>
+    <string name="export_cancelled">Export cancelled; no incomplete gallery entry was kept.</string>
+    <string name="wallpaper_description">Battery-conscious OpenGL ES 3.0 live wallpaper powered by Black Hole Lab</string>
 
     <!-- Controls sheet tabs & sections -->
     <string name="tab_physics_disk">Physics &amp; Disk</string>
@@ -86,7 +99,7 @@
     <string name="info_dialog_title">About Black Hole Lab</string>
     <string name="info_dialog_body">Black Hole Lab renders a real-time approximate 3D visualization of an inclined accretion disk and gravitational lensing in OpenGL ES 3.0, paired with exact analytical Kerr equatorial radii (outer event horizon, circular photon orbit, and ISCO) in rg = GM/c² and kilometres.\n\nThe 2D Photon Playground traces exact Schwarzschild null geodesics in Double precision. All simulations, presets, lessons, settings, and gallery exports work 100% offline with no ads, accounts, or tracking.</string>
     <string name="privacy_dialog_title">Privacy Policy</string>
-    <string name="privacy_dialog_body">Black Hole Lab works 100% offline and does not collect, transmit, sell, or share any personal data.\n\n• No internet permission: the app requests no network access and includes no analytics, crash-reporting, or advertising SDKs.\n• Local settings only: your last simulation settings are stored privately on your device using Android DataStore (cloud backup is disabled).\n• Gallery exports: when you tap Save Frame, the PNG is saved locally to Pictures/BlackHoleLab through Android MediaStore. Sharing occurs only when you tap Share and choose another app.</string>
+    <string name="privacy_dialog_body">Black Hole Lab works 100% offline and does not collect, transmit, sell, or share any personal data.\n\n• No internet permission: the app requests no network access and includes no analytics, crash-reporting, or advertising SDKs.\n• Local settings only: your last simulation settings are stored privately on your device using Android DataStore (cloud backup is disabled).\n• Gallery exports: when you tap Save Frame or Export Poster/Video, files are saved locally through Android MediaStore. Sharing occurs only when you tap Share and choose another app.</string>
 
     <!-- Pin / Compare mode -->
     <string name="compare_pinned_label">Pinned</string>

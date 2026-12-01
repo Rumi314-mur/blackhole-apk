@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ব্ল্যাক হোল ল্যাব</string>
+    <string name="nav_explore">অন্বেষণ</string>
+    <string name="nav_playground">ফোটন প্লেগ্রাউন্ড</string>
+    <string name="nav_learn">শিখুন</string>
+    <string name="action_controls">নিয়ন্ত্রণ</string>
+    <string name="action_pin">পিন</string>
+    <string name="action_pause">বিরতি</string>
+    <string name="action_resume">চালান</string>
+    <string name="action_reset_camera">ক্যামেরা রিসেট</string>
+    <string name="action_save_frame">ফ্রেম সংরক্ষণ (PNG)</string>
+    <string name="action_export_studio">পোস্টার ও ভিডিও এক্সপোর্ট…</string>
+    <string name="action_done">সম্পন্ন</string>
+    <string name="action_reset">রিসেট</string>
+    <string name="action_close">বন্ধ করুন</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="control_spin">স্পিন (a*)</string>
+    <string name="control_temperature">ডিস্কের তাপমাত্রা</string>
+    <string name="control_mass">ব্ল্যাক হোলের ভর</string>
+    <string name="outcome_captured">ধরা পড়েছে</string>
+    <string name="outcome_escaped">পালিয়ে গেছে</string>
+    <string name="outcome_trace_limit">ট্রেস সীমা পূর্ণ</string>
+    <string name="wallpaper_description">ব্ল্যাক হোল ল্যাবের ব্যাটারি-সাশ্রয়ী লাইভ ওয়ালপেপার</string>
+</resources>

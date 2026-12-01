@@ -1,6 +1,21 @@
-# Black Hole Lab — Stage 4 (v1.0.0 Google Play Release Candidate)
+# Black Hole Lab — Stage 5 (All 6 Milestones Complete)
 
-**Black Hole Lab** is a free, 100% offline, ad-free Android Education app for exploring black hole spin, comparing accretion disks, and tracing Schwarzschild light rays.
+**Black Hole Lab** is a free, 100% offline, ad-free Android Education app for exploring black hole spin, comparing accretion disks, tracing Schwarzschild light rays, exporting 4K posters and seamless 1080p/30fps orbit videos, and running a battery-conscious live wallpaper.
+
+## What is included across Stages 1–5 (Milestones 1–6)
+
+1. **Explore (3D OpenGL ES 3.0 viewer)**: Animated inclined accretion disk, seeded starfield, dark shadow, approximate gravitational lensing, orbit drag, pinch zoom, pause/resume, Reset Camera, single-tap UI toggle, fullscreen sliders (Spin, Temperature, and other continuous controls), analytical Kerr readouts ($r_h$, $r_{\text{ph}}$, $r_{\text{ISCO}}$ in $r_g$ and km + coordinate-radius schematic), and GPU-cached Pin / Compare with a draggable divider.
+2. **Photon Playground (2D Schwarzschild lab)**: Double-precision RK4 geodesic integrator off the UI thread, drag-to-aim launch arrow from $r_0 = 30\, r_g$, solid cyan vs. dashed amber path comparison, single-step angle controls, Replay, Clear, Sample Shots, and the capture-vs.-escape guided experiment.
+3. **Learn & Presets**: Three offline presets (*Non-Spinning Reference*, *Positive-Spin Disk*, *Retrograde Disk*), two guided lessons (*Move the inner edge* and *Catch or escape?*), clean gallery PNG Save Frame, and DataStore settings persistence.
+4. **Google Play Release Materials (`play-store/`)**: Fail-fast signed AAB Gradle setup, public `privacy-policy.html` + in-app Privacy Policy dialog, `store-listing.md`, `data-safety-and-console-guide.md`, and original `play-icon-512.png` + `feature-graphic-1024x500.png`.
+5. **Stage 5 Exports, Wallpaper & Extras**:
+   - **3840 px Poster Export**: Offscreen EGL14/OpenGL ES 3.0 PBuffer render at 3840 px long edge saved via MediaStore (`Pictures/BlackHoleLab`).
+   - **12s 1080p / 30 fps Seamless Orbit Video**: 360 distinct frames spanning one full $2\pi$ revolution (no duplicated end frame) encoded via hardware `MediaCodec` H.264 + `MediaMuxer` directly into MediaStore (`Movies/BlackHoleLab`), with codec capability check, progress bar, cancellation, and cleanup.
+   - **Battery-Conscious Live Wallpaper**: `BlackHoleWallpaperService` pauses GPU rendering completely whenever invisible (`onVisibilityChanged(false)`) and loads your saved DataStore settings.
+   - **Bengali Localization Starter**: `app/src/main/res/values-bn/strings.xml` demonstrates zero-code-change Bengali localization.
+   - **JVM Unit Tests**: `KerrPhysicsTest`, `SchwarzschildRayTracerTest`, `SceneStateComparisonTest`, and `OrbitExportMathTest`.
+
+---
 
 ## Pinned Toolchain
 
@@ -14,62 +29,25 @@
 | JDK | `17` (Temurin) |
 | `minSdk` | `29` (Android 10) |
 | `compileSdk` / `targetSdk` | `36` (Android 16) |
-| Version | `1.0.0` (`versionCode = 1`) |
-
-> **Note about `gradle-wrapper.jar`**: `gradle-wrapper.jar` is omitted because it is a binary file. `.github/workflows/android-debug.yml` provisions Gradle `8.11.1` via `gradle/actions/setup-gradle@v4`, so debug builds and unit tests run on GitHub Actions with **zero secrets**.
 
 ---
 
-## 1. Quick Debug APK via GitHub Actions (Low-Storage Windows Workflow)
+## Building & Testing
 
-1. Extract `black-hole-lab-stage4.zip` and push the root files to GitHub (making sure `.github/workflows/android-debug.yml` is included).
-2. Open **Actions → Build Debug APK** → download **app-debug-apk** → extract `app-debug.apk` → install on your Realme P3 Pro.
-
----
-
-## 2. Building the Signed Release Android App Bundle (AAB) for Google Play
-
-Before your **first** upload to Google Play:
-1. Open `app/build.gradle.kts` and change `applicationId = "com.blackholelab.app"` to your own unique reverse-domain ID (for example, `io.github.yourusername.blackholelab`). Once uploaded to Google Play, never change `applicationId`.
-2. For every subsequent upload to Play Console, increment `versionCode` by 1.
-
-### Option A — Android Studio (Recommended on Windows)
-1. Open the project folder in **Android Studio**.
-2. Click **Build → Generate Signed App Bundle or APK…**.
-3. Choose **Android App Bundle** → **Next**.
-4. Under **Key store path**, click **Create new…** to create a private **upload keystore** (`upload-keystore.jks`).
-   - Store the `.jks` file and passwords in a secure private backup (password manager + offline USB drive).
-   - **NEVER** commit `.jks`, `.keystore`, or `local.keystore.properties` to GitHub, logs, or CI artifacts.
-5. Select the **release** build variant and click **Create**.
-6. Your signed bundle is written to:
-   `app/build/outputs/bundle/release/app-release.aab`
-
-### Option B — Reproducible Windows Command Line
-1. Copy `local.keystore.properties.example` to `local.keystore.properties` (already git-ignored) and fill in your real upload keystore path, alias, and passwords.
-2. Run:
-   ```powershell
-   .\gradlew.bat testReleaseUnitTest lintRelease bundleRelease
-   ```
-   *(If you haven't generated the local wrapper yet, run `gradle wrapper --gradle-version 8.11.1` once first.)*
-3. Normal Gradle output path:
-   `app/build/outputs/bundle/release/app-release.aab`
-4. If signing credentials are missing, `bundleRelease` fails immediately with a clear error message so an unsigned release is never built accidentally.
-
-### Play App Signing
-When you upload your first AAB to Play Console, enroll in **Play App Signing**. Google manages the distribution signing key, and you use your local upload keystore (`upload-keystore.jks`) to sign future updates.
+- **GitHub Actions Debug APK (zero secrets)**: Push the extracted ZIP root to GitHub → **Actions → Build Debug APK** → download `app-debug-apk`.
+- **Signed Release AAB (Windows)**: Copy `local.keystore.properties.example` to `local.keystore.properties` (never commit it), set your unique `applicationId` in `app/build.gradle.kts`, and run `.\gradlew.bat testReleaseUnitTest lintRelease bundleRelease` (output: `app/build/outputs/bundle/release/app-release.aab`), or use Android Studio's **Build → Generate Signed App Bundle or APK**.
 
 ---
 
-## 3. Google Play Materials Included in `play-store/`
+## Stage 5 Phone Test Checklist (Realme P3 Pro)
 
-- `play-store/privacy-policy.html` — Ready-to-host plain-language privacy policy webpage (fill `[PUBLISHER_SUPPORT_EMAIL]` and publish via GitHub Pages). Also readable offline inside the app via **⋮ → Privacy Policy**.
-- `play-store/store-listing.md` — Play Store title, short description, full description, release notes, licence credits, and clearly marked publisher fields.
-- `play-store/data-safety-and-console-guide.md` — Manifest/dependency audit, suggested Data safety answers, Ads/App Access/Content Rating/Target Audience steps, US$25 Play Console fee note, Internal Testing checklist, and the 12-tester / 14-day closed testing rule for personal accounts created after 13 Nov 2023.
-- `play-store/assets/play-icon-512.png` — Original 512 × 512 Play Store app icon.
-- `play-store/assets/feature-graphic-1024x500.png` — Original 1024 × 500 Play Store feature graphic.
+1. **4K Poster Export**: Open **⋮ → Export Poster & Video… → Export 3840 px Poster**. Open the saved PNG in your gallery and confirm 3840 px long edge, upright orientation, and zero UI overlays.
+2. **12s Orbit Video**: Tap **Export 12s Orbit Video**, watch frame progress (`1..360`), test **Cancel** once (confirm no broken entry remains in `Movies/BlackHoleLab`), then complete a full 360-frame export and play the MP4 in your phone's gallery player to verify smooth looping.
+3. **Live Wallpaper**: Long-press your home screen → **Wallpapers → Live wallpapers → Black Hole Lab**, apply it, then open another app or lock the screen to confirm smooth, low-power behavior.
+4. **Bengali Localization**: Switch Android system language to **বাংলা (Bengali)** to preview the starter Bengali labels without affecting physics or rendering.
 
 ---
 
-## Deferred to Stage 5 (Milestone 6)
+## Future Optional Ideas (Not Yet Implemented)
 
-- 3840px poster export, 12-second 1080p/30fps MediaCodec orbit video, custom camera keyframes, battery-conscious live wallpaper, and optional extensions.
+- Custom camera keyframe editor for multi-shot videos, local focus timer, scenario thumbnails, orbiting bright spot with synchronized top-down inset, full Bengali lesson prose, and sourced M87* / Cygnus X-1 reference presets.
