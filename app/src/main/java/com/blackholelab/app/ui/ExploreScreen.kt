@@ -1,5 +1,6 @@
 package com.blackholelab.app.ui
 
+import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -23,7 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Compare
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -37,6 +38,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -57,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.blackholelab.app.R
+import com.blackholelab.app.data.GuidedLessonId
 import com.blackholelab.app.model.ActiveSliderControl
 import com.blackholelab.app.render.BlackHoleRenderer
 import com.blackholelab.app.render.BlackHoleViewport
@@ -86,7 +89,6 @@ fun ExploreScreen(
     var rendererRef by remember { mutableStateOf<BlackHoleRenderer?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
 
-    // Keep black hole cleanly above bottom controls in portrait, centered when UI is hidden
     val viewportOffsetY = when {
         !uiState.uiVisible -> 0.0f
         uiState.activeSlider != null -> if (isLandscape) 0.08f else 0.14f
@@ -113,7 +115,6 @@ fun ExploreScreen(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            // Graceful fallback if OpenGL ES 3.0 is unavailable or shader compilation fails
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -184,7 +185,48 @@ fun ExploreScreen(
             )
         }
 
-        // Top HUD: Kerr Readouts card + overflow menu (hidden during Compare or when UI toggled off)
+        // Active Lesson 1 banner ("Move the inner edge")
+        if (uiState.activeLesson == GuidedLessonId.MOVE_INNER_EDGE) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 96.dp, start = 12.dp, end = 12.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = GlassSurface,
+                border = BorderStroke(1.dp, WarmAmber.copy(alpha = 0.65f))
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(
+                        text = stringResource(R.string.lesson_1_banner),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SoftWhite
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = viewModel::startLessonMoveInnerEdge) {
+                            Text(
+                                text = stringResource(R.string.lesson_action_reset),
+                                color = WarmAmber,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        TextButton(onClick = viewModel::exitLessonReturnToExplore) {
+                            Text(
+                                text = stringResource(R.string.lesson_action_return_explore),
+                                color = CyanAccent,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Top HUD: Kerr Readouts card + overflow menu
         AnimatedVisibility(
             visible = uiState.uiVisible && !uiState.compare.isActive,
             enter = fadeIn(),
@@ -230,10 +272,29 @@ fun ExploreScreen(
                         containerColor = DeepSurface
                     ) {
                         DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_save_frame), color = CyanAccent) },
+                            enabled = !uiState.isSavingFrame && rendererRef != null,
+                            onClick = {
+                                menuExpanded = false
+                                val renderer = rendererRef ?: return@DropdownMenuItem
+                                viewModel.onSaveFrameStarted()
+                                renderer.requestCleanFrameCapture { res ->
+                                    viewModel.onCapturedBitmapReady(res)
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_reset_camera), color = SoftWhite) },
                             onClick = {
                                 menuExpanded = false
                                 viewModel.resetCamera()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_reset_preset), color = SoftWhite) },
+                            onClick = {
+                                menuExpanded = false
+                                viewModel.resetToActivePreset()
                             }
                         )
                         DropdownMenuItem(
@@ -256,6 +317,87 @@ fun ExploreScreen(
                                 menuExpanded = false
                                 viewModel.setShowInfoDialog(true)
                             }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Save Frame confirmation / error banner (with Open via content URI and user-initiated Share)
+        val saved = uiState.savedFrame
+        val saveErr = uiState.saveError
+        if (saved != null || saveErr != null) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 72.dp, start = 12.dp, end = 12.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = DeepSurface,
+                border = BorderStroke(
+                    1.dp,
+                    if (saved != null) CyanAccent.copy(alpha = 0.7f) else WarmAmber
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (saved != null) {
+                            Text(
+                                text = stringResource(R.string.save_frame_success, saved.width, saved.height),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SoftWhite,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = saved.displayName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedSlate
+                            )
+                        } else {
+                            Text(
+                                text = saveErr ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WarmAmber
+                            )
+                        }
+                    }
+                    if (saved != null) {
+                        TextButton(onClick = {
+                            val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(saved.contentUri, "image/png")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            runCatching { context.startActivity(openIntent) }
+                        }) {
+                            Text(stringResource(R.string.action_open_image), color = CyanAccent)
+                        }
+                        TextButton(onClick = {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/png"
+                                putExtra(Intent.EXTRA_STREAM, saved.contentUri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            runCatching {
+                                context.startActivity(
+                                    Intent.createChooser(shareIntent, context.getString(R.string.action_share_image))
+                                )
+                            }
+                        }) {
+                            Text(stringResource(R.string.action_share_image), color = SoftWhite)
+                        }
+                    }
+                    IconButton(onClick = viewModel::dismissSaveBanner) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.action_close),
+                            tint = MutedSlate,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

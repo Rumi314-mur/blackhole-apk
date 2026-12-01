@@ -1,6 +1,15 @@
 package com.blackholelab.app.ui
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.blackholelab.app.data.BlackHolePreset
+import com.blackholelab.app.data.BlackHolePresets
+import com.blackholelab.app.data.GuidedLessonId
+import com.blackholelab.app.data.SettingsRepository
+import com.blackholelab.app.export.FrameSaver
+import com.blackholelab.app.export.SavedFrameResult
 import com.blackholelab.app.model.ActiveSliderControl
 import com.blackholelab.app.model.AppDestination
 import com.blackholelab.app.model.AppearanceParams
@@ -10,15 +19,21 @@ import com.blackholelab.app.model.PinSnapshot
 import com.blackholelab.app.model.RenderQuality
 import com.blackholelab.app.model.SceneState
 import com.blackholelab.app.physics.KerrPhysics
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 
 data class MainUiState(
     val destination: AppDestination = AppDestination.EXPLORE,
-    val scene: SceneState = SceneState(),
+    val scene: SceneState = BlackHolePresets.NON_SPINNING_REFERENCE.scene,
+    val activePresetId: String = BlackHolePresets.ID_NON_SPINNING,
+    val activeLesson: GuidedLessonId? = null,
     val compare: CompareState = CompareState(),
     val activeSlider: ActiveSliderControl? = null,
     val showControlsSheet: Boolean = false,
@@ -28,13 +43,41 @@ data class MainUiState(
     val fps: Float = 0f,
     val uiVisible: Boolean = true,
     val isInteracting: Boolean = false,
+    val isSavingFrame: Boolean = false,
+    val savedFrame: SavedFrameResult? = null,
+    val saveError: String? = null,
     val renderError: String? = null
 )
 
-class BlackHoleViewModel : ViewModel() {
+class BlackHoleViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val settingsRepository = SettingsRepository(application.applicationContext)
 
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    private var saveJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val persisted = settingsRepository.settingsFlow.first()
+            _uiState.update {
+                it.copy(
+                    scene = persisted.scene,
+                    activePresetId = persisted.activePresetId
+                )
+            }
+        }
+    }
+
+    private fun schedulePersist() {
+        saveJob?.cancel()
+        saveJob = viewModelScope.launch {
+            delay(300L)
+            val current = _uiState.value
+            settingsRepository.save(current.scene, current.activePresetId)
+        }
+    }
 
     fun selectDestination(destination: AppDestination) {
         _uiState.update {
@@ -48,7 +91,6 @@ class BlackHoleViewModel : ViewModel() {
 
     fun toggleUiVisibility() {
         _uiState.update { state ->
-            // Keep UI visible while editing a slider or comparing
             if (state.activeSlider != null || state.showControlsSheet || state.compare.isActive) {
                 state
             } else {
@@ -67,7 +109,6 @@ class BlackHoleViewModel : ViewModel() {
 
     fun orbitCamera(deltaYawRad: Float, deltaPitchRad: Float) {
         _uiState.update { state ->
-            // Lock camera during Before/After comparison so both views remain aligned
             if (state.compare.isActive) return@update state
             val twoPi = (2.0 * PI).toFloat()
             val newYaw = (state.scene.camera.yawRad + deltaYawRad) % twoPi
@@ -79,6 +120,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun zoomCamera(zoomFactor: Float) {
@@ -93,13 +135,17 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun resetCamera() {
         _uiState.update { state ->
             if (state.compare.isActive) return@update state
-            state.copy(scene = state.scene.copy(camera = CameraState.DEFAULT))
+            val presetCamera = BlackHolePresets.findById(state.activePresetId)?.scene?.camera
+                ?: CameraState.DEFAULT
+            state.copy(scene = state.scene.copy(camera = presetCamera))
         }
+        schedulePersist()
     }
 
     fun togglePause() {
@@ -158,6 +204,133 @@ class BlackHoleViewModel : ViewModel() {
         _uiState.update { it.copy(renderError = message) }
     }
 
+    // --- Presets & Guided Lessons (Stage 3) ---
+
+    fun applyPreset(preset: BlackHolePreset, navigateToExplore: Boolean = true) {
+        _uiState.update { state ->
+            state.copy(
+                destination = if (navigateToExplore) AppDestination.EXPLORE else state.destination,
+                scene = preset.scene.copy(
+                    appearance = preset.scene.appearance.copy(
+                        quality = state.scene.appearance.quality,
+                        reducedMotion = state.scene.appearance.reducedMotion
+                    )
+                ),
+                activePresetId = preset.id,
+                activeLesson = null,
+                compare = CompareState(),
+                activeSlider = null,
+                showControlsSheet = false,
+                uiVisible = true
+            )
+        }
+        schedulePersist()
+    }
+
+    fun resetToActivePreset() {
+        val preset = BlackHolePresets.findById(_uiState.value.activePresetId)
+            ?: BlackHolePresets.NON_SPINNING_REFERENCE
+        applyPreset(preset, navigateToExplore = false)
+    }
+
+    /**
+     * Lesson 1 ("Move the inner edge"): starts at zero spin, pins a baseline,
+     * and opens the fullscreen Spin slider so the viewer can watch r_ISCO and the disk edge shrink.
+     */
+    fun startLessonMoveInnerEdge() {
+        val baseline = BlackHolePresets.NON_SPINNING_REFERENCE.scene
+        val snap = PinSnapshot(scene = baseline, animationTimeSec = 1.5f)
+        _uiState.update { state ->
+            state.copy(
+                destination = AppDestination.EXPLORE,
+                scene = baseline.copy(
+                    appearance = baseline.appearance.copy(
+                        quality = state.scene.appearance.quality,
+                        reducedMotion = state.scene.appearance.reducedMotion
+                    )
+                ),
+                activePresetId = BlackHolePresets.ID_NON_SPINNING,
+                activeLesson = GuidedLessonId.MOVE_INNER_EDGE,
+                compare = CompareState(
+                    isActive = true,
+                    snapshot = snap,
+                    dividerFraction = 0.5f
+                ),
+                activeSlider = ActiveSliderControl.SPIN,
+                showControlsSheet = false,
+                uiVisible = true
+            )
+        }
+        schedulePersist()
+    }
+
+    fun startLessonCatchOrEscape() {
+        _uiState.update {
+            it.copy(
+                destination = AppDestination.PLAYGROUND,
+                activeLesson = GuidedLessonId.CATCH_OR_ESCAPE,
+                showControlsSheet = false,
+                activeSlider = null
+            )
+        }
+    }
+
+    fun exitLessonReturnToExplore() {
+        _uiState.update { state ->
+            state.copy(
+                destination = AppDestination.EXPLORE,
+                activeLesson = null,
+                compare = CompareState(),
+                activeSlider = null
+            )
+        }
+    }
+
+    // --- Save Frame (Stage 3) ---
+
+    fun onSaveFrameStarted() {
+        _uiState.update { it.copy(isSavingFrame = true, saveError = null, savedFrame = null) }
+    }
+
+    fun onCapturedBitmapReady(result: Result<Bitmap>) {
+        result.fold(
+            onSuccess = { bitmap ->
+                viewModelScope.launch {
+                    val saved = FrameSaver.savePngToGallery(getApplication(), bitmap)
+                    saved.fold(
+                        onSuccess = { info ->
+                            _uiState.update {
+                                it.copy(isSavingFrame = false, savedFrame = info, saveError = null)
+                            }
+                        },
+                        onFailure = { err ->
+                            _uiState.update {
+                                it.copy(
+                                    isSavingFrame = false,
+                                    savedFrame = null,
+                                    saveError = err.message ?: "Could not save PNG to gallery."
+                                )
+                            }
+                        }
+                    )
+                }
+            },
+            onFailure = { err ->
+                _uiState.update {
+                    it.copy(
+                        isSavingFrame = false,
+                        savedFrame = null,
+                        saveError = err.message ?: "Could not capture frame."
+                    )
+                }
+            }
+        )
+    }
+
+    fun dismissSaveBanner() {
+        _uiState.update { it.copy(savedFrame = null, saveError = null) }
+    }
+
     // --- Physics & Disk controls ---
 
     fun setSpin(spin: Double) {
@@ -173,6 +346,7 @@ class BlackHoleViewModel : ViewModel() {
                 scene = tempScene.copy(disk = state.scene.disk.copy(outerRadiusRg = safeOuter))
             )
         }
+        schedulePersist()
     }
 
     fun setMassSolar(massSolar: Double) {
@@ -184,6 +358,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setPhysicsLinkedInnerEdge(linked: Boolean) {
@@ -198,6 +373,7 @@ class BlackHoleViewModel : ViewModel() {
                 scene = tempScene.copy(disk = state.scene.disk.copy(outerRadiusRg = safeOuter))
             )
         }
+        schedulePersist()
     }
 
     fun setTemperatureK(kelvin: Double) {
@@ -209,6 +385,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setOuterDiskRadiusRg(outerRg: Double) {
@@ -223,6 +400,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setDiskThickness(thickness: Float) {
@@ -234,6 +412,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setDiskDensity(density: Float) {
@@ -245,6 +424,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setRotationSpeed(speed: Float) {
@@ -256,18 +436,19 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun resetActiveSliderControl(control: ActiveSliderControl) {
-        val defaults = SceneState()
+        val presetScene = BlackHolePresets.findById(_uiState.value.activePresetId)?.scene ?: SceneState()
         when (control) {
-            ActiveSliderControl.SPIN -> setSpin(defaults.physics.spin)
-            ActiveSliderControl.TEMPERATURE -> setTemperatureK(defaults.disk.temperatureK)
-            ActiveSliderControl.MASS -> setMassSolar(defaults.physics.massSolar)
-            ActiveSliderControl.OUTER_RADIUS -> setOuterDiskRadiusRg(defaults.disk.outerRadiusRg)
-            ActiveSliderControl.THICKNESS -> setDiskThickness(defaults.disk.thickness)
-            ActiveSliderControl.DENSITY -> setDiskDensity(defaults.disk.relativeDensity)
-            ActiveSliderControl.ROTATION_SPEED -> setRotationSpeed(defaults.disk.rotationSpeed)
+            ActiveSliderControl.SPIN -> setSpin(presetScene.physics.spin)
+            ActiveSliderControl.TEMPERATURE -> setTemperatureK(presetScene.disk.temperatureK)
+            ActiveSliderControl.MASS -> setMassSolar(presetScene.physics.massSolar)
+            ActiveSliderControl.OUTER_RADIUS -> setOuterDiskRadiusRg(presetScene.disk.outerRadiusRg)
+            ActiveSliderControl.THICKNESS -> setDiskThickness(presetScene.disk.thickness)
+            ActiveSliderControl.DENSITY -> setDiskDensity(presetScene.disk.relativeDensity)
+            ActiveSliderControl.ROTATION_SPEED -> setRotationSpeed(presetScene.disk.rotationSpeed)
         }
     }
 
@@ -281,6 +462,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setBrightnessAsymmetry(value: Float) {
@@ -291,6 +473,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setBloom(value: Float) {
@@ -301,6 +484,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setExposure(value: Float) {
@@ -311,6 +495,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setRenderQuality(quality: RenderQuality) {
@@ -321,6 +506,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun setReducedMotion(enabled: Boolean) {
@@ -331,6 +517,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     fun resetAppearance() {
@@ -344,6 +531,7 @@ class BlackHoleViewModel : ViewModel() {
                 )
             )
         }
+        schedulePersist()
     }
 
     // --- Pin / Compare controls ---
@@ -391,6 +579,7 @@ class BlackHoleViewModel : ViewModel() {
             val existingSnap = state.compare.snapshot ?: return@update state
             state.copy(scene = existingSnap.scene)
         }
+        schedulePersist()
     }
 
     fun exitCompareKeepingEdited() {
@@ -400,8 +589,10 @@ class BlackHoleViewModel : ViewModel() {
                 scene = state.scene.copy(camera = lockedCam),
                 compare = CompareState(isActive = false, snapshot = null, dividerFraction = 0.5f),
                 activeSlider = null,
+                activeLesson = if (state.activeLesson == GuidedLessonId.MOVE_INNER_EDGE) null else state.activeLesson,
                 showControlsSheet = false
             )
         }
+        schedulePersist()
     }
 }

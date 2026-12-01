@@ -12,8 +12,8 @@ android {
         applicationId = "com.blackholelab.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.0-stage2"
+        versionCode = 3
+        versionName = "1.0.0-stage3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.datastore.preferences)
 
     debugImplementation(libs.androidx.ui.tooling)
 

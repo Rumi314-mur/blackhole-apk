@@ -62,6 +62,37 @@ class PlaygroundViewModel : ViewModel() {
         launchRay(sample.angleDeg)
     }
 
+    /**
+     * Lesson 2 ("Catch or escape?"): loads two nearby launch angles straddling the critical
+     * photon-sphere capture boundary (b = 5.4 rg escaping, b = 5.0 rg captured).
+     */
+    fun loadCatchOrEscapeLesson() {
+        val r0 = _uiState.value.emitterR0Rg
+        traceJob?.cancel()
+        replayJob?.cancel()
+
+        _uiState.update { it.copy(isComputing = true, isAiming = false) }
+
+        traceJob = viewModelScope.launch {
+            val (escapeShot, captureShot) = withContext(Dispatchers.Default) {
+                val esc = SchwarzschildRayTracer.traceInwardByImpactParameter(5.4, r0)
+                val cap = SchwarzschildRayTracer.traceInwardByImpactParameter(5.0, r0)
+                esc to cap
+            }
+            val traces = listOf(captureShot, escapeShot)
+            _uiState.update { state ->
+                state.copy(
+                    isComputing = false,
+                    aimAngleDeg = captureShot.launchAngleDeg,
+                    traces = traces,
+                    latestTraceProgress = 0f,
+                    guidedExperiment = evaluateGuidedExperiment(traces)
+                )
+            }
+            animateLatestTrace()
+        }
+    }
+
     fun launchRay(angleDeg: Double) {
         val r0 = _uiState.value.emitterR0Rg
         traceJob?.cancel()

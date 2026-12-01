@@ -7,11 +7,6 @@
     <string name="nav_playground">Photon Playground</string>
     <string name="nav_learn">Learn</string>
 
-    <!-- Coming soon screens for later stages -->
-    <string name="coming_soon_badge">Coming Soon</string>
-    <string name="coming_soon_learn_title">Guided Lessons &amp; Presets</string>
-    <string name="coming_soon_learn_body">Offline presets, step-by-step guided experiments, Save Frame, and saved settings are scheduled for Stage 3.</string>
-
     <!-- Explore primary controls -->
     <string name="action_controls">Controls</string>
     <string name="action_pin">Pin</string>
@@ -19,6 +14,10 @@
     <string name="action_pause">Pause</string>
     <string name="action_resume">Play</string>
     <string name="action_reset_camera">Reset Camera</string>
+    <string name="action_reset_preset">Reset to Preset</string>
+    <string name="action_save_frame">Save Frame (PNG)</string>
+    <string name="action_open_image">Open</string>
+    <string name="action_share_image">Share</string>
     <string name="action_info">About &amp; Physics Info</string>
     <string name="action_show_fps">Show FPS</string>
     <string name="action_hide_fps">Hide FPS</string>
@@ -30,6 +29,9 @@
     <string name="action_fullscreen_slider">Fullscreen slider</string>
     <string name="action_decrease">Decrease value</string>
     <string name="action_increase">Increase value</string>
+
+    <!-- Save Frame feedback -->
+    <string name="save_frame_success">Saved clean PNG (%1$d × %2$d) to Pictures/BlackHoleLab</string>
 
     <!-- Controls sheet tabs & sections -->
     <string name="tab_physics_disk">Physics &amp; Disk</string>
@@ -81,7 +83,7 @@
     <string name="kerr_schematic_caption">Boyer-Lindquist coordinate radii for the current spin. The apparent shadow silhouette in the observer\'s sky is larger than r_h due to gravitational lensing.</string>
     <string name="kerr_spin_convention">Signed spin convention: disk orbits counter-clockwise from above. Positive spin (+a*) is prograde (aligned with disk); negative spin (−a*) is retrograde (opposed).</string>
     <string name="info_dialog_title">About Black Hole Lab</string>
-    <string name="info_dialog_body">Black Hole Lab renders a real-time approximate 3D visualization of an inclined accretion disk and gravitational lensing in OpenGL ES 3.0, paired with exact analytical Kerr equatorial radii (outer event horizon, circular photon orbit, and ISCO) in rg = GM/c² and kilometres.\n\nStage 2 adds the 2D Schwarzschild Photon Playground with Double-precision RK4 geodesic ray tracing. Presets, lessons, Save Frame, and saved settings arrive in Stage 3.</string>
+    <string name="info_dialog_body">Black Hole Lab renders a real-time approximate 3D visualization of an inclined accretion disk and gravitational lensing in OpenGL ES 3.0, paired with exact analytical Kerr equatorial radii (outer event horizon, circular photon orbit, and ISCO) in rg = GM/c² and kilometres.\n\nThe 2D Photon Playground traces exact Schwarzschild null geodesics in Double precision. All simulations, presets, lessons, settings, and gallery exports work 100% offline with no ads, accounts, or tracking.</string>
 
     <!-- Pin / Compare mode -->
     <string name="compare_pinned_label">Pinned</string>
@@ -94,7 +96,7 @@
     <string name="compare_divider_cd">Comparison divider. Drag left or right to reveal pinned and edited views.</string>
     <string name="compare_locked_hint">Time frozen &amp; camera locked for aligned comparison</string>
 
-    <!-- Photon Playground (Stage 2) -->
+    <!-- Photon Playground -->
     <string name="playground_schwarzschild_notice">Schwarzschild geometry (non-spinning): this 2D lab traces exact null geodesics around a non-spinning black hole. Your Explore settings stay untouched when you return.</string>
     <string name="playground_schwarzschild_notice_spin">Schwarzschild geometry (non-spinning): this 2D lab uses a* = 0 even though your Explore scene has spin %1$s. Your Explore settings stay untouched when you return.</string>
     <string name="playground_experiment_prompt">Experiment: Can you find two nearby launch angles where one ray escapes and the other is captured?</string>
@@ -109,6 +111,26 @@
     <string name="outcome_captured">Captured</string>
     <string name="outcome_escaped">Escaped</string>
     <string name="outcome_trace_limit">Trace limit reached</string>
+
+    <!-- Learn & Presets (Stage 3) -->
+    <string name="learn_title">Learn &amp; Presets</string>
+    <string name="learn_subtitle">Offline guided experiments and reference black hole configurations.</string>
+    <string name="learn_section_lessons">Guided Experiments</string>
+    <string name="learn_section_presets">Offline Presets</string>
+    <string name="lesson_1_badge">Lesson 1 · Explore + Compare</string>
+    <string name="lesson_1_title">Move the inner edge</string>
+    <string name="lesson_1_desc">Starts at zero spin with a pinned baseline. Increase spin using the fullscreen slider and watch the ISCO readout and inner disk edge pull inward compared to the pinned side.</string>
+    <string name="lesson_1_banner">Lesson 1 — Move the inner edge: Drag the Spin slider upward and sweep the divider to see how prograde spin shrinks r_ISCO compared to the a* = 0 baseline.</string>
+    <string name="lesson_2_badge">Lesson 2 · Photon Playground</string>
+    <string name="lesson_2_title">Catch or escape?</string>
+    <string name="lesson_2_desc">Opens the 2D Schwarzschild lab with two launch angles straddling the critical capture boundary (b_c = 3√3 rg). Compare the escaping and captured rays, then try nudging the angle by ±0.1°.</string>
+    <string name="lesson_2_banner">Lesson 2 — Catch or escape?: Compare the dashed escaping ray (b = 5.4 rg) with the solid captured ray (b = 5.0 rg), then nudge by ±0.1° to bracket b_c = 3√3 rg.</string>
+    <string name="lesson_action_start">Start Lesson</string>
+    <string name="lesson_action_reset">Reset Experiment</string>
+    <string name="lesson_action_return_explore">Return to Explore</string>
+    <string name="preset_active_badge">Active</string>
+    <string name="preset_action_load">Load in Explore</string>
+    <string name="preset_action_reset_open">Reset &amp; Open</string>
 
     <!-- Render error fallback -->
     <string name="render_error_title">3D Renderer Unavailable</string>

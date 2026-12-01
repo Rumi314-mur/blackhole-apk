@@ -1,6 +1,7 @@
 package com.blackholelab.app.render
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import com.blackholelab.app.R
@@ -8,6 +9,8 @@ import com.blackholelab.app.model.CompareState
 import com.blackholelab.app.model.PinSnapshot
 import com.blackholelab.app.model.RenderQuality
 import com.blackholelab.app.model.SceneState
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.max
@@ -20,6 +23,8 @@ import kotlin.math.roundToInt
  * - Supports Before/After Pin comparison via two offscreen FBO textures:
  *   the pinned side is rendered ONCE and cached until the pin is replaced, the aspect ratio/size
  *   changes, or the EGL context is recreated.
+ * - Supports Save Frame clean-PNG capture using the exact same scene shader at native surface
+ *   dimensions with zero UI overlays and top-down row orientation.
  * - Recreates all GPU resources cleanly on EGL context loss (onSurfaceCreated).
  */
 class BlackHoleRenderer(
@@ -43,6 +48,9 @@ class BlackHoleRenderer(
     @Volatile
     var currentAnimationTimeSec: Float = 0f
         private set
+
+    @Volatile
+    private var pendingCaptureCallback: ((Result<Bitmap>) -> Unit)? = null
 
     // GL-thread-only resources (recreated on every onSurfaceCreated)
     private var blackHoleProgram: ShaderProgram? = null
@@ -83,8 +91,14 @@ class BlackHoleRenderer(
         isInteracting = interacting
     }
 
+    /**
+     * Queues a clean native-resolution frame capture on the GL thread using the same shader pipeline.
+     */
+    fun requestCleanFrameCapture(onCaptured: (Result<Bitmap>) -> Unit) {
+        pendingCaptureCallback = onCaptured
+    }
+
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-        // Reset GL state references because EGL context may have been lost and recreated
         blackHoleProgram = null
         compareProgram = null
         emptyVaoId = 0
@@ -128,7 +142,6 @@ class BlackHoleRenderer(
         surfaceWidth = max(1, width)
         surfaceHeight = max(1, height)
         GLES30.glViewport(0, 0, surfaceWidth, surfaceHeight)
-        // Aspect ratio or size changed: invalidate cached pinned and compare textures
         pinnedFboValid = false
         liveCompareFboValid = false
     }
@@ -136,6 +149,10 @@ class BlackHoleRenderer(
     override fun onDrawFrame(gl: GL10?) {
         if (hasFatalError) {
             GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            pendingCaptureCallback?.let { cb ->
+                pendingCaptureCallback = null
+                cb(Result.failure(IllegalStateException("OpenGL ES 3.0 renderer unavailable.")))
+            }
             return
         }
 
@@ -156,7 +173,6 @@ class BlackHoleRenderer(
         val compare = compareState
         val offsetY = frameOffsetY
 
-        // Advance simulation clock only when live, unpaused, not in reduced-motion, and not comparing
         if (!compare.isActive && !scene.isPaused && !scene.appearance.reducedMotion) {
             currentAnimationTimeSec += deltaSec * scene.disk.rotationSpeed
         }
@@ -173,7 +189,6 @@ class BlackHoleRenderer(
 
         if (compare.isActive && compare.snapshot != null) {
             val snap = compare.snapshot
-            // Regenerate cached pinned texture ONLY if snapshot changed, size changed, or framing changed
             if (!pinnedFboValid || cachedPinSnapshot != snap || cachedCompareOffsetY != offsetY) {
                 renderSceneToFbo(
                     program = bhProg,
@@ -190,7 +205,6 @@ class BlackHoleRenderer(
                 liveCompareFboValid = false
             }
 
-            // Use locked camera from snapshot and frozen animation time so edits align pixel-for-pixel
             val alignedLiveScene = scene.copy(camera = snap.scene.camera)
             if (!liveCompareFboValid || cachedLiveCompareScene != alignedLiveScene) {
                 renderSceneToFbo(
@@ -206,7 +220,6 @@ class BlackHoleRenderer(
                 liveCompareFboValid = true
             }
 
-            // Composite left (pinned) and right (edited) onto screen at native resolution
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glViewport(0, 0, surfaceWidth, surfaceHeight)
             cmpProg.use()
@@ -222,7 +235,6 @@ class BlackHoleRenderer(
             cmpProg.setFloat("uDividerX", compare.dividerFraction.coerceIn(0f, 1f))
             GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         } else {
-            // Live mode: render into scaled FBO (or directly to screen at 1.0 scale)
             if (fboWidth == surfaceWidth && fboHeight == surfaceHeight) {
                 renderSceneToFbo(
                     program = bhProg,
@@ -243,7 +255,6 @@ class BlackHoleRenderer(
                     animTime = currentAnimationTimeSec,
                     viewportOffsetY = offsetY
                 )
-                // Blit scaled live FBO to default framebuffer with linear filtering
                 GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, liveFbo)
                 GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, 0)
                 GLES30.glBlitFramebuffer(
@@ -256,7 +267,87 @@ class BlackHoleRenderer(
             }
         }
 
+        // Handle clean offscreen PNG capture using the exact same shader and camera framing
+        val captureCb = pendingCaptureCallback
+        if (captureCb != null) {
+            pendingCaptureCallback = null
+            val captureTime = if (compare.isActive && compare.snapshot != null) {
+                compare.snapshot.animationTimeSec
+            } else {
+                currentAnimationTimeSec
+            }
+            val captureScene = if (compare.isActive && compare.snapshot != null) {
+                scene.copy(camera = compare.snapshot.scene.camera)
+            } else {
+                scene
+            }
+            val result = captureOffscreenBitmap(
+                program = bhProg,
+                width = surfaceWidth,
+                height = surfaceHeight,
+                scene = captureScene,
+                animTime = captureTime,
+                viewportOffsetY = offsetY
+            )
+            captureCb(result)
+        }
+
         GLES30.glBindVertexArray(0)
+    }
+
+    private fun captureOffscreenBitmap(
+        program: ShaderProgram,
+        width: Int,
+        height: Int,
+        scene: SceneState,
+        animTime: Float,
+        viewportOffsetY: Float
+    ): Result<Bitmap> {
+        var capFbo = 0
+        var capTex = 0
+        return try {
+            val (fbo, tex) = createColorFbo(width, height)
+            capFbo = fbo
+            capTex = tex
+
+            renderSceneToFbo(
+                program = program,
+                targetFbo = capFbo,
+                width = width,
+                height = height,
+                scene = scene,
+                animTime = animTime,
+                viewportOffsetY = viewportOffsetY
+            )
+
+            val buffer = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, capFbo)
+            GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)
+            GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buffer)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+
+            // Flip OpenGL bottom-up rows to standard Android top-down ARGB_8888 Bitmap
+            val rawBytes = ByteArray(width * height * 4)
+            buffer.rewind()
+            buffer.get(rawBytes)
+
+            val rowBytes = width * 4
+            val flipped = ByteArray(rawBytes.size)
+            for (y in 0 until height) {
+                val srcOffset = (height - 1 - y) * rowBytes
+                val dstOffset = y * rowBytes
+                System.arraycopy(rawBytes, srcOffset, flipped, dstOffset, rowBytes)
+            }
+
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(flipped))
+            Result.success(bitmap)
+        } catch (t: Throwable) {
+            Result.failure(t)
+        } finally {
+            if (capFbo != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(capFbo), 0)
+            if (capTex != 0) GLES30.glDeleteTextures(1, intArrayOf(capTex), 0)
+        }
     }
 
     private fun renderSceneToFbo(
@@ -316,7 +407,6 @@ class BlackHoleRenderer(
         if (fpsAccumNanos >= 500_000_000L && fpsFrameCount > 0) {
             val fps = fpsFrameCount / (fpsAccumNanos / 1_000_000_000.0f)
             onFpsUpdated(fps)
-            // In Auto quality, gently step down internal render scale if sluggish, restore when fast
             if (sceneState.appearance.quality == RenderQuality.AUTO) {
                 autoDynamicScale = when {
                     fps < 26f -> (autoDynamicScale - 0.08f).coerceAtLeast(0.60f)

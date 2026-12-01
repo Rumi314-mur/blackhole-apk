@@ -24,12 +24,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.blackholelab.app.data.GuidedLessonId
 import com.blackholelab.app.model.AppDestination
 import com.blackholelab.app.playground.PhotonPlaygroundScreen
 import com.blackholelab.app.playground.PlaygroundViewModel
 import com.blackholelab.app.ui.BlackHoleViewModel
-import com.blackholelab.app.ui.ComingSoonScreen
 import com.blackholelab.app.ui.ExploreScreen
+import com.blackholelab.app.ui.LearnScreen
 import com.blackholelab.app.ui.theme.BlackHoleLabTheme
 import com.blackholelab.app.ui.theme.CyanAccent
 import com.blackholelab.app.ui.theme.CyanContainer
@@ -60,7 +61,6 @@ private fun BlackHoleLabApp(
 ) {
     val uiState by exploreViewModel.uiState.collectAsState()
 
-    // Hide bottom navigation bar during fullscreen slider, compare mode, or hidden-UI mode
     val showBottomBar = uiState.destination != AppDestination.EXPLORE ||
         (uiState.uiVisible && uiState.activeSlider == null && !uiState.compare.isActive)
 
@@ -131,11 +131,19 @@ private fun BlackHoleLabApp(
                 )
                 AppDestination.PLAYGROUND -> PhotonPlaygroundScreen(
                     exploreSpin = uiState.scene.physics.spin,
+                    isCatchOrEscapeLesson = uiState.activeLesson == GuidedLessonId.CATCH_OR_ESCAPE,
+                    onResetLesson = { playgroundViewModel.loadCatchOrEscapeLesson() },
+                    onReturnToExplore = { exploreViewModel.exitLessonReturnToExplore() },
                     playgroundViewModel = playgroundViewModel
                 )
-                AppDestination.LEARN -> ComingSoonScreen(
-                    title = stringResource(R.string.coming_soon_learn_title),
-                    body = stringResource(R.string.coming_soon_learn_body)
+                AppDestination.LEARN -> LearnScreen(
+                    activePresetId = uiState.activePresetId,
+                    onApplyPreset = { preset -> exploreViewModel.applyPreset(preset) },
+                    onStartLessonMoveInnerEdge = { exploreViewModel.startLessonMoveInnerEdge() },
+                    onStartLessonCatchOrEscape = {
+                        playgroundViewModel.loadCatchOrEscapeLesson()
+                        exploreViewModel.startLessonCatchOrEscape()
+                    }
                 )
             }
         }

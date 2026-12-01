@@ -29,13 +29,13 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,17 +81,12 @@ import kotlin.math.sin
 private val CapturedRed = Color(0xFFFF6B6B)
 private val EscapedGreen = Color(0xFF4ADE80)
 
-/**
- * Top-down 2D Schwarzschild Photon Playground (Stage 2 / Milestone 3).
- *
- * - Always uses Schwarzschild (non-spinning) geometry and informs the viewer on entry.
- * - Preserves the main Explore scene's settings untouched when switching back.
- * - Dragging aims a local launch arrow from the emitter at r0 = 30 rg; releasing traces the ray.
- * - Keeps at least the last two paths with distinct colors AND line patterns (solid vs dashed).
- */
 @Composable
 fun PhotonPlaygroundScreen(
     exploreSpin: Double,
+    isCatchOrEscapeLesson: Boolean = false,
+    onResetLesson: () -> Unit = {},
+    onReturnToExplore: () -> Unit = {},
     playgroundViewModel: PlaygroundViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
@@ -104,12 +99,43 @@ fun PhotonPlaygroundScreen(
             .background(SpaceBlack)
             .statusBarsPadding()
     ) {
+        // Lesson 2 banner when launched from Learn -> "Catch or escape?"
+        if (isCatchOrEscapeLesson) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = DeepSurface,
+                border = BorderStroke(1.dp, WarmAmber.copy(alpha = 0.65f))
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Text(
+                        text = stringResource(R.string.lesson_2_banner),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SoftWhite
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onResetLesson) {
+                            Text(stringResource(R.string.lesson_action_reset), color = WarmAmber)
+                        }
+                        TextButton(onClick = onReturnToExplore) {
+                            Text(stringResource(R.string.lesson_action_return_explore), color = CyanAccent)
+                        }
+                    }
+                }
+            }
+        }
+
         // Schwarzschild geometry notice banner
         if (!state.noticeDismissed) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(14.dp),
                 color = CyanContainer.copy(alpha = 0.7f),
                 border = BorderStroke(1.dp, CyanAccent.copy(alpha = 0.4f))
@@ -171,7 +197,6 @@ fun PhotonPlaygroundScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Compact legend in top-left of canvas
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -215,7 +240,6 @@ fun PhotonPlaygroundScreen(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Angle & impact parameter readout + Launch button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -259,7 +283,6 @@ fun PhotonPlaygroundScreen(
                     }
                 }
 
-                // Single-step angle adjustment + Replay + Clear
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -296,7 +319,6 @@ fun PhotonPlaygroundScreen(
                     }
                 }
 
-                // Sample shots horizontal strip
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -471,7 +493,7 @@ private fun PhotonLabCanvas(
                         val (bhCenter, scale) = computeViewportTransform(size.width.toFloat(), size.height.toFloat(), emitterR0)
                         val emitterPx = Offset(bhCenter.x + (emitterR0 * scale).toFloat(), bhCenter.y)
                         val dx = (startOffset.x - emitterPx.x).toDouble()
-                        val dy = -(startOffset.y - emitterPx.y).toDouble() // screen +Y is down; world +Y is up
+                        val dy = -(startOffset.y - emitterPx.y).toDouble()
                         SchwarzschildRayTracer.angleDegFromWorldVector(dx, dy)?.let { angle ->
                             val lenFrac = (hypot(dx, dy) / (12.0 * scale)).toFloat().coerceIn(0.3f, 1.0f)
                             latestOnAimDrag(angle, lenFrac)
@@ -502,7 +524,6 @@ private fun PhotonLabCanvas(
             y = bhCenter.y - (yRg * scale).toFloat()
         )
 
-        // Subtle radial reference grid (10, 20, 30 rg)
         listOf(10.0, 20.0, 30.0).forEach { r ->
             drawCircle(
                 color = Color(0x1EFFFFFF),
@@ -512,7 +533,6 @@ private fun PhotonLabCanvas(
             )
         }
 
-        // Photon sphere (r = 3 rg) dashed cyan ring
         drawCircle(
             color = CyanAccent.copy(alpha = 0.55f),
             radius = (SchwarzschildRayTracer.PHOTON_SPHERE_RG * scale).toFloat(),
@@ -523,13 +543,8 @@ private fun PhotonLabCanvas(
             )
         )
 
-        // Event horizon (r = 2 rg) solid black circle with subtle rim
         val horizonRadiusPx = (SchwarzschildRayTracer.HORIZON_RG * scale).toFloat().coerceAtLeast(10f)
-        drawCircle(
-            color = Color.Black,
-            radius = horizonRadiusPx,
-            center = bhCenter
-        )
+        drawCircle(color = Color.Black, radius = horizonRadiusPx, center = bhCenter)
         drawCircle(
             color = Color(0xAA94A3B8),
             radius = horizonRadiusPx,
@@ -537,7 +552,6 @@ private fun PhotonLabCanvas(
             style = Stroke(width = 1.5.dp.toPx())
         )
 
-        // Draw older traces first, then previous (dashed amber), then latest (solid cyan)
         val traces = state.traces
         for (idx in traces.indices.reversed()) {
             val trace = traces[idx]
@@ -560,11 +574,7 @@ private fun PhotonLabCanvas(
             when (idx) {
                 0 -> {
                     strokeColor = CyanAccent
-                    strokeStyle = Stroke(
-                        width = 3.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
+                    strokeStyle = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 }
                 1 -> {
                     strokeColor = WarmAmber
@@ -586,37 +596,18 @@ private fun PhotonLabCanvas(
 
             drawPath(path = path, color = strokeColor, style = strokeStyle)
 
-            // Animated photon head on the newest trace
             if (idx == 0) {
                 val headPt = points[min(drawCount, points.lastIndex)]
                 val headPx = toScreen(headPt.xRg, headPt.yRg)
-                drawCircle(
-                    color = CyanAccent.copy(alpha = 0.35f),
-                    radius = 10.dp.toPx(),
-                    center = headPx
-                )
-                drawCircle(
-                    color = SoftWhite,
-                    radius = 4.dp.toPx(),
-                    center = headPx
-                )
+                drawCircle(color = CyanAccent.copy(alpha = 0.35f), radius = 10.dp.toPx(), center = headPx)
+                drawCircle(color = SoftWhite, radius = 4.dp.toPx(), center = headPx)
             }
         }
 
-        // Marked emitter at (r0, 0)
         val emitterPx = toScreen(emitterR0, 0.0)
-        drawCircle(
-            color = CyanAccent.copy(alpha = 0.28f),
-            radius = 13.dp.toPx(),
-            center = emitterPx
-        )
-        drawCircle(
-            color = CyanAccent,
-            radius = 5.5.dp.toPx(),
-            center = emitterPx
-        )
+        drawCircle(color = CyanAccent.copy(alpha = 0.28f), radius = 13.dp.toPx(), center = emitterPx)
+        drawCircle(color = CyanAccent, radius = 5.5.dp.toPx(), center = emitterPx)
 
-        // Aiming arrow from emitter (length aids aiming only; never alters speed of light)
         val angleRad = Math.toRadians(state.aimAngleDeg)
         val arrowLenPx = (7.5 + 8.5 * state.aimArrowLengthFraction) * scale
         val tipPx = Offset(
@@ -624,15 +615,8 @@ private fun PhotonLabCanvas(
             y = emitterPx.y - (sin(angleRad) * arrowLenPx).toFloat()
         )
         val arrowColor = if (state.isAiming) WarmAmber else CyanAccent.copy(alpha = 0.85f)
-        drawLine(
-            color = arrowColor,
-            start = emitterPx,
-            end = tipPx,
-            strokeWidth = 2.5.dp.toPx(),
-            cap = StrokeCap.Round
-        )
+        drawLine(color = arrowColor, start = emitterPx, end = tipPx, strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
 
-        // Arrowhead wings
         val headLen = 11.dp.toPx()
         val leftWingAngle = angleRad + PI * 0.82
         val rightWingAngle = angleRad - PI * 0.82
@@ -659,22 +643,14 @@ private fun PhotonLabCanvas(
     }
 }
 
-/**
- * Maps world rg coordinates to screen pixels so the black hole at (0, 0) and the emitter at (r0, 0)
- * both sit comfortably inside the viewport with generous room for bent rays on all sides.
- */
 private fun computeViewportTransform(
     width: Float,
     height: Float,
     emitterR0Rg: Double
 ): Pair<Offset, Double> {
-    val spanX = emitterR0Rg + 34.0 // ~64 rg across horizontally
-    val spanY = 56.0               // ~56 rg vertically
+    val spanX = emitterR0Rg + 34.0
+    val spanY = 56.0
     val scale = min(width / spanX, height / spanY).coerceAtLeast(1.0)
-    // Shift black hole slightly left of center so emitter at (+30 rg, 0) sits well inside right margin
-    val bhCenter = Offset(
-        x = width * 0.42f,
-        y = height * 0.50f
-    )
+    val bhCenter = Offset(x = width * 0.42f, y = height * 0.50f)
     return bhCenter to scale
 }
