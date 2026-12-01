@@ -22,10 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.blackholelab.app.model.AppDestination
+import com.blackholelab.app.playground.PhotonPlaygroundScreen
+import com.blackholelab.app.playground.PlaygroundViewModel
 import com.blackholelab.app.ui.BlackHoleViewModel
 import com.blackholelab.app.ui.ComingSoonScreen
 import com.blackholelab.app.ui.ExploreScreen
@@ -54,9 +55,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun BlackHoleLabApp(
-    viewModel: BlackHoleViewModel = viewModel()
+    exploreViewModel: BlackHoleViewModel = viewModel(),
+    playgroundViewModel: PlaygroundViewModel = viewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by exploreViewModel.uiState.collectAsState()
 
     // Hide bottom navigation bar during fullscreen slider, compare mode, or hidden-UI mode
     val showBottomBar = uiState.destination != AppDestination.EXPLORE ||
@@ -72,7 +74,7 @@ private fun BlackHoleLabApp(
                 ) {
                     NavigationBarItem(
                         selected = uiState.destination == AppDestination.EXPLORE,
-                        onClick = { viewModel.selectDestination(AppDestination.EXPLORE) },
+                        onClick = { exploreViewModel.selectDestination(AppDestination.EXPLORE) },
                         icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_explore)) },
                         colors = NavigationBarItemDefaults.colors(
@@ -85,7 +87,7 @@ private fun BlackHoleLabApp(
                     )
                     NavigationBarItem(
                         selected = uiState.destination == AppDestination.PLAYGROUND,
-                        onClick = { viewModel.selectDestination(AppDestination.PLAYGROUND) },
+                        onClick = { exploreViewModel.selectDestination(AppDestination.PLAYGROUND) },
                         icon = { Icon(Icons.Default.ScatterPlot, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_playground)) },
                         colors = NavigationBarItemDefaults.colors(
@@ -98,7 +100,7 @@ private fun BlackHoleLabApp(
                     )
                     NavigationBarItem(
                         selected = uiState.destination == AppDestination.LEARN,
-                        onClick = { viewModel.selectDestination(AppDestination.LEARN) },
+                        onClick = { exploreViewModel.selectDestination(AppDestination.LEARN) },
                         icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_learn)) },
                         colors = NavigationBarItemDefaults.colors(
@@ -125,11 +127,11 @@ private fun BlackHoleLabApp(
             when (uiState.destination) {
                 AppDestination.EXPLORE -> ExploreScreen(
                     uiState = uiState,
-                    viewModel = viewModel
+                    viewModel = exploreViewModel
                 )
-                AppDestination.PLAYGROUND -> ComingSoonScreen(
-                    title = stringResource(R.string.coming_soon_playground_title),
-                    body = stringResource(R.string.coming_soon_playground_body)
+                AppDestination.PLAYGROUND -> PhotonPlaygroundScreen(
+                    exploreSpin = uiState.scene.physics.spin,
+                    playgroundViewModel = playgroundViewModel
                 )
                 AppDestination.LEARN -> ComingSoonScreen(
                     title = stringResource(R.string.coming_soon_learn_title),
