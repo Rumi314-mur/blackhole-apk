@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Black Hole Lab</string>
+
+    <!-- Bottom navigation destinations -->
+    <string name="nav_explore">Explore</string>
+    <string name="nav_playground">Photon Playground</string>
+    <string name="nav_learn">Learn</string>
+
+    <!-- Coming soon screens for later stages -->
+    <string name="coming_soon_badge">Coming Soon</string>
+    <string name="coming_soon_playground_title">Photon Playground</string>
+    <string name="coming_soon_playground_body">The interactive 2D Schwarzschild light-ray lab is scheduled for Stage 2. You will be able to aim rays, compare two nearby launch angles, and test capture versus escape.</string>
+    <string name="coming_soon_learn_title">Guided Lessons &amp; Presets</string>
+    <string name="coming_soon_learn_body">Offline presets and step-by-step guided experiments are scheduled for Stage 3.</string>
+
+    <!-- Explore primary controls -->
+    <string name="action_controls">Controls</string>
+    <string name="action_pin">Pin</string>
+    <string name="action_compare">Compare</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Play</string>
+    <string name="action_reset_camera">Reset Camera</string>
+    <string name="action_info">About &amp; Physics Info</string>
+    <string name="action_show_fps">Show FPS</string>
+    <string name="action_hide_fps">Hide FPS</string>
+    <string name="action_show_ui">Show Controls</string>
+    <string name="action_done">Done</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_close">Close</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_fullscreen_slider">Fullscreen slider</string>
+    <string name="action_decrease">Decrease value</string>
+    <string name="action_increase">Increase value</string>
+
+    <!-- Controls sheet tabs & sections -->
+    <string name="tab_physics_disk">Physics &amp; Disk</string>
+    <string name="tab_appearance">Appearance</string>
+    <string name="section_quick_fullscreen">Fullscreen Sliders</string>
+    <string name="action_reset_appearance">Reset Appearance</string>
+
+    <!-- Control labels & descriptions -->
+    <string name="control_spin">Spin (a*)</string>
+    <string name="control_spin_desc">Signed dimensionless spin from −0.998 to +0.998. Positive aligns with the disk; negative opposes it.</string>
+    <string name="control_temperature">Disk Temperature</string>
+    <string name="control_temperature_desc">Illustrative temperature-to-color mapping (Kelvin) with diminishing color shift at high temperatures.</string>
+    <string name="control_mass">Black Hole Mass</string>
+    <string name="control_mass_desc">Log-scale mass in solar masses (M☉). Updates physical length scale (km) immediately.</string>
+    <string name="control_outer_radius">Outer Disk Radius</string>
+    <string name="control_outer_radius_desc">Visible radial extent of the accretion disk in gravitational radii (rg).</string>
+    <string name="control_thickness">Disk Thickness</string>
+    <string name="control_thickness_desc">Apparent vertical thickness of the luminous disk slab.</string>
+    <string name="control_density">Relative Visual Density</string>
+    <string name="control_density_desc">Relative opacity and brightness of disk gas (visual control, not physical g/cm³).</string>
+    <string name="control_rotation_speed">Rotation Speed</string>
+    <string name="control_rotation_speed_desc">Animation playback speed multiplier for orbital shear.</string>
+    <string name="control_physics_linked">Link Inner Edge to ISCO</string>
+    <string name="control_physics_linked_desc">Automatically moves the inner disk edge to the equatorial ISCO as spin changes.</string>
+    <string name="control_lensing">Gravitational Lensing</string>
+    <string name="control_brightness_asymmetry">Brightness Asymmetry</string>
+    <string name="control_bloom">Glow / Bloom</string>
+    <string name="control_exposure">Exposure</string>
+    <string name="control_quality">Render Quality</string>
+    <string name="control_reduced_motion">Reduced Motion</string>
+    <string name="control_reduced_motion_desc">Freezes disk animation automatically for a calmer view.</string>
+
+    <!-- Quality options -->
+    <string name="quality_auto">Auto</string>
+    <string name="quality_low">Low</string>
+    <string name="quality_medium">Medium</string>
+    <string name="quality_high">High</string>
+
+    <!-- Kerr readouts & info -->
+    <string name="kerr_readouts_title">Analytical Kerr Radii</string>
+    <string name="kerr_approx_badge">Approximate 3D Visualization</string>
+    <string name="kerr_horizon_label">Outer Event Horizon (r_h)</string>
+    <string name="kerr_photon_label">Equatorial Circular Photon Orbit (r_ph)</string>
+    <string name="kerr_isco_label">Equatorial ISCO (r_ISCO)</string>
+    <string name="kerr_horizon_explain">Outer Boyer-Lindquist coordinate radius of the event horizon: r_h = rg · (1 + √(1 − a*²)). Note: the dark shadow seen in the sky is larger than the coordinate horizon radius because of light bending.</string>
+    <string name="kerr_photon_explain">Equatorial circular photon orbit in the chosen disk direction (prograde for a* &gt; 0, retrograde for a* &lt; 0). Unstable boundary for equatorial light orbits.</string>
+    <string name="kerr_isco_explain">Innermost Stable Circular Orbit in the equatorial plane for massive particles orbiting in the disk direction. In physics-linked mode, the disk inner edge tracks r_ISCO.</string>
+    <string name="kerr_schematic_title">Coordinate-Radius Schematic (units of rg)</string>
+    <string name="kerr_schematic_caption">Boyer-Lindquist coordinate radii for the current spin. The apparent shadow silhouette in the observer\'s sky is larger than r_h due to gravitational lensing.</string>
+    <string name="kerr_spin_convention">Signed spin convention: disk orbits counter-clockwise from above. Positive spin (+a*) is prograde (aligned with disk); negative spin (−a*) is retrograde (opposed).</string>
+    <string name="info_dialog_title">About Black Hole Lab</string>
+    <string name="info_dialog_body">Black Hole Lab renders a real-time approximate 3D visualization of an inclined accretion disk and gravitational lensing in OpenGL ES 3.0, paired with exact analytical Kerr equatorial radii (outer event horizon, circular photon orbit, and ISCO) in rg = GM/c² and kilometres.\n\nStage 1 includes interactive orbit/zoom, fullscreen sliders, analytical Kerr readouts, and Before/After Pin comparison. Photon Playground, presets, lessons, and Save Frame arrive in later stages.</string>
+
+    <!-- Pin / Compare mode -->
+    <string name="compare_pinned_label">Pinned</string>
+    <string name="compare_edited_label">Edited</string>
+    <string name="compare_no_changes">No changes yet — tap Adjust to edit right side</string>
+    <string name="compare_action_adjust">Adjust</string>
+    <string name="compare_action_replace">Replace Pin</string>
+    <string name="compare_action_restore">Restore Pin</string>
+    <string name="compare_action_exit">Done</string>
+    <string name="compare_divider_cd">Comparison divider. Drag left or right to reveal pinned and edited views.</string>
+    <string name="compare_locked_hint">Time frozen &amp; camera locked for aligned comparison</string>
+
+    <!-- Render error fallback -->
+    <string name="render_error_title">3D Renderer Unavailable</string>
+    <string name="render_error_body">Your device could not initialize the OpenGL ES 3.0 shader pipeline. You can still inspect the analytical Kerr readouts below.</string>
+</resources>
