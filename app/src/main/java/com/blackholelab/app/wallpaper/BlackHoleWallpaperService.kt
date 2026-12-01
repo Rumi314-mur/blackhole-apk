@@ -91,17 +91,20 @@ class BlackHoleWallpaperService : WallpaperService() {
 
                 try {
                     while (running) {
+                        var shouldExit = false
                         synchronized(lock) {
                             while (running && (!visible || !surfaceReady)) {
                                 lock.wait()
                             }
-                            if (!running) break
-                            if (sizeChanged && renderer != null) {
-                                renderer.release()
+                            if (!running) {
+                                shouldExit = true
+                            } else if (sizeChanged && renderer != null) {
+                                renderer?.release()
                                 renderer = null
                                 sizeChanged = false
                             }
                         }
+                        if (shouldExit) break
 
                         val surface = holder.surface
                         if (surface == null || !surface.isValid) {
@@ -132,8 +135,8 @@ class BlackHoleWallpaperService : WallpaperService() {
                             animTime += dt * scene.disk.rotationSpeed * 0.65f
                         }
 
-                        renderer.renderFrame(scene = scene, animTimeSec = animTime, viewportOffsetY = 0.0f)
-                        renderer.swapBuffers(now)
+                        renderer?.renderFrame(scene = scene, animTimeSec = animTime, viewportOffsetY = 0.0f)
+                        renderer?.swapBuffers(now)
 
                         // Cap at ~24 fps for battery efficiency
                         Thread.sleep(42L)
