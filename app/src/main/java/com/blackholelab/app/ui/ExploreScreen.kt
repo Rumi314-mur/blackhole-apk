@@ -88,6 +88,7 @@ fun ExploreScreen(
 
     var rendererRef by remember { mutableStateOf<BlackHoleRenderer?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
 
     val viewportOffsetY = when {
         !uiState.uiVisible -> 0.0f
@@ -144,7 +145,6 @@ fun ExploreScreen(
             }
         }
 
-        // Gesture layer for orbit drag, pinch zoom, and single-tap UI toggle (disabled during Compare)
         if (!uiState.compare.isActive) {
             Box(
                 modifier = Modifier
@@ -170,7 +170,6 @@ fun ExploreScreen(
             )
         }
 
-        // Compare overlay when Pin / Compare is active
         if (uiState.compare.isActive) {
             CompareOverlay(
                 compareState = uiState.compare,
@@ -185,7 +184,6 @@ fun ExploreScreen(
             )
         }
 
-        // Active Lesson 1 banner ("Move the inner edge")
         if (uiState.activeLesson == GuidedLessonId.MOVE_INNER_EDGE) {
             Surface(
                 modifier = Modifier
@@ -226,7 +224,6 @@ fun ExploreScreen(
             }
         }
 
-        // Top HUD: Kerr Readouts card + overflow menu
         AnimatedVisibility(
             visible = uiState.uiVisible && !uiState.compare.isActive,
             enter = fadeIn(),
@@ -318,12 +315,18 @@ fun ExploreScreen(
                                 viewModel.setShowInfoDialog(true)
                             }
                         )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_privacy), color = SoftWhite) },
+                            onClick = {
+                                menuExpanded = false
+                                showPrivacyDialog = true
+                            }
+                        )
                     }
                 }
             }
         }
 
-        // Save Frame confirmation / error banner (with Open via content URI and user-initiated Share)
         val saved = uiState.savedFrame
         val saveErr = uiState.saveError
         if (saved != null || saveErr != null) {
@@ -404,7 +407,6 @@ fun ExploreScreen(
             }
         }
 
-        // Optional FPS pill (hidden by default until requested from overflow menu)
         if (uiState.showFps && uiState.uiVisible) {
             Surface(
                 modifier = Modifier
@@ -424,7 +426,6 @@ fun ExploreScreen(
             }
         }
 
-        // Visible button to bring back UI when hidden by single tap
         AnimatedVisibility(
             visible = !uiState.uiVisible && !uiState.compare.isActive,
             enter = fadeIn(),
@@ -459,7 +460,6 @@ fun ExploreScreen(
             }
         }
 
-        // Bottom primary action strip OR Fullscreen Slider
         if (uiState.activeSlider != null) {
             val activeControl = uiState.activeSlider
             FullscreenSliderBar(
@@ -569,6 +569,22 @@ fun ExploreScreen(
             text = { Text(stringResource(R.string.info_dialog_body)) },
             confirmButton = {
                 TextButton(onClick = { viewModel.setShowInfoDialog(false) }) {
+                    Text(stringResource(R.string.action_close), color = CyanAccent)
+                }
+            }
+        )
+    }
+
+    if (showPrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyDialog = false },
+            containerColor = DeepSurface,
+            titleContentColor = SoftWhite,
+            textContentColor = MutedSlate,
+            title = { Text(stringResource(R.string.privacy_dialog_title)) },
+            text = { Text(stringResource(R.string.privacy_dialog_body)) },
+            confirmButton = {
+                TextButton(onClick = { showPrivacyDialog = false }) {
                     Text(stringResource(R.string.action_close), color = CyanAccent)
                 }
             }
