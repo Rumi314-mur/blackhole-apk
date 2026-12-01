@@ -41,7 +41,7 @@
     <string name="wallpaper_section_desc">Live Wallpaper (3D Animated): uses your current black hole spin, temperature, and camera angle, and pauses automatically when hidden to save battery.</string>
     <string name="wallpaper_action_set_live">Set as Live Wallpaper (3D)</string>
     <string name="wallpaper_action_set_static">Set Current Frame as Static Wallpaper</string>
-    <string name="wallpaper_picker_unavailable">Could not open the system wallpaper picker on this device. You can also select Black Hole Lab from your phone's Wallpapers settings.</string>
+    <string name="wallpaper_picker_unavailable">Could not open the system wallpaper picker on this device. You can also select Black Hole Lab from your phone\'s Wallpapers settings.</string>
     <string name="export_poster_title">4K Poster (3840 px long edge)</string>
     <string name="export_poster_desc">Renders a clean, full-fidelity 3840 px PNG offscreen matching your current scene and orientation.</string>
     <string name="export_poster_action">Export 3840 px Poster</string>
