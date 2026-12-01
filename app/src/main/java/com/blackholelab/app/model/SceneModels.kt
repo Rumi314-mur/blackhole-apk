@@ -13,7 +13,7 @@ enum class RenderQuality(val scaleFactor: Float, val maxSteps: Int) {
     AUTO(0.85f, 68),
     LOW(0.60f, 48),
     MEDIUM(0.80f, 64),
-    HIGH(1.00f, 84)
+    HIGH(1.00f, 96)
 }
 
 enum class ActiveSliderControl {

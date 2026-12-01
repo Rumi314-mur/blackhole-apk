@@ -16,7 +16,8 @@
     <string name="action_reset_camera">Reset Camera</string>
     <string name="action_reset_preset">Reset to Preset</string>
     <string name="action_save_frame">Save Frame (PNG)</string>
-    <string name="action_export_studio">Export Poster &amp; Video…</string>
+    <string name="action_set_wallpaper">Set as Live Wallpaper</string>
+    <string name="action_export_studio">Wallpaper, Poster &amp; Video…</string>
     <string name="action_open_image">Open</string>
     <string name="action_share_image">Share</string>
     <string name="action_info">About &amp; Physics Info</string>
@@ -35,7 +36,12 @@
 
     <!-- Save Frame & Stage 5 Exports -->
     <string name="save_frame_success">Saved clean PNG (%1$d × %2$d) to Pictures/BlackHoleLab</string>
-    <string name="export_sheet_title">Poster &amp; Video Export</string>
+    <string name="export_sheet_title">Wallpaper, Poster &amp; Video</string>
+    <string name="wallpaper_section_title">Black Hole Wallpaper</string>
+    <string name="wallpaper_section_desc">Live Wallpaper (3D Animated): uses your current black hole spin, temperature, and camera angle, and pauses automatically when hidden to save battery.</string>
+    <string name="wallpaper_action_set_live">Set as Live Wallpaper (3D)</string>
+    <string name="wallpaper_action_set_static">Set Current Frame as Static Wallpaper</string>
+    <string name="wallpaper_picker_unavailable">Could not open the system wallpaper picker on this device. You can also select Black Hole Lab from your phone's Wallpapers settings.</string>
     <string name="export_poster_title">4K Poster (3840 px long edge)</string>
     <string name="export_poster_desc">Renders a clean, full-fidelity 3840 px PNG offscreen matching your current scene and orientation.</string>
     <string name="export_poster_action">Export 3840 px Poster</string>

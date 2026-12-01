@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,8 @@ import com.blackholelab.app.ui.theme.SoftWhite
 import com.blackholelab.app.ui.theme.SpaceBlack
 import com.blackholelab.app.ui.theme.SubtleBorder
 import com.blackholelab.app.ui.theme.WarmAmber
+import com.blackholelab.app.wallpaper.WallpaperHelper
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -90,6 +93,7 @@ fun ExploreScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val viewportOffsetY = when {
         !uiState.uiVisible -> 0.0f
@@ -278,6 +282,16 @@ fun ExploreScreen(
                                 viewModel.onSaveFrameStarted()
                                 renderer.requestCleanFrameCapture { res ->
                                     viewModel.onCapturedBitmapReady(res)
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_set_wallpaper), color = CyanAccent) },
+                            onClick = {
+                                menuExpanded = false
+                                scope.launch {
+                                    viewModel.flushSettingsNow()
+                                    WallpaperHelper.launchLiveWallpaperPicker(context)
                                 }
                             }
                         )
@@ -571,6 +585,7 @@ fun ExploreScreen(
         ExportSheet(
             scene = uiState.scene,
             currentAnimTimeSec = rendererRef?.currentAnimationTimeSec ?: 0f,
+            onFlushSettings = viewModel::flushSettingsNow,
             onDismiss = { showExportSheet = false }
         )
     }

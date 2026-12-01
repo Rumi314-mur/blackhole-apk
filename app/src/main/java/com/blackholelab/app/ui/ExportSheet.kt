@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,20 +54,23 @@ import com.blackholelab.app.ui.theme.SoftWhite
 import com.blackholelab.app.ui.theme.SpaceBlack
 import com.blackholelab.app.ui.theme.SubtleBorder
 import com.blackholelab.app.ui.theme.WarmAmber
+import com.blackholelab.app.wallpaper.WallpaperHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Modal bottom sheet for Stage 5 high-resolution exports:
+ * Modal bottom sheet for Wallpaper setup and high-resolution exports:
+ * - Black Hole Wallpaper (3D Animated Live Wallpaper + Static Wallpaper)
  * - 3840-pixel-long-edge PNG Poster
- * - 12-second 1080p / 30 fps seamless 360-frame MediaCodec MP4 Orbit Video with progress & cancellation
+ * - 12-second 1080p / 30 fps seamless 360-frame MediaCodec MP4 Orbit Video
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportSheet(
     scene: SceneState,
     currentAnimTimeSec: Float,
+    onFlushSettings: suspend () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -75,14 +80,15 @@ fun ExportSheet(
 
     var exportJob by remember { mutableStateOf<Job?>(null) }
     var isExportingPoster by remember { mutableStateOf(false) }
+    var isSettingStaticWallpaper by remember { mutableStateOf(false) }
     var isExportingVideo by remember { mutableStateOf(false) }
     var videoFrameDone by remember { mutableIntStateOf(0) }
     var videoProgress by remember { mutableFloatStateOf(0f) }
     var posterResult by remember { mutableStateOf<SavedFrameResult?>(null) }
     var videoResult by remember { mutableStateOf<SavedVideoResult?>(null) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    val busy = isExportingPoster || isExportingVideo
+    val busy = isExportingPoster || isExportingVideo || isSettingStaticWallpaper
 
     ModalBottomSheet(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -94,6 +100,7 @@ fun ExportSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -105,7 +112,103 @@ fun ExportSheet(
                 fontWeight = FontWeight.Bold
             )
 
-            // 1. 3840px Poster card
+            // 1. Black Hole Wallpaper section (Live 3D + Static)
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = ElevatedSurface,
+                border = BorderStroke(1.dp, CyanAccent.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = stringResource(R.string.wallpaper_section_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = CyanAccent,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.wallpaper_section_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedSlate
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    if (isSettingStaticWallpaper) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = CyanAccent
+                        )
+                    } else {
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                statusMessage = null
+                                scope.launch {
+                                    onFlushSettings()
+                                    val launched = WallpaperHelper.launchLiveWallpaperPicker(context)
+                                    if (!launched) {
+                                        statusMessage = context.getString(R.string.wallpaper_picker_unavailable)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CyanAccent,
+                                contentColor = SpaceBlack
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.wallpaper_action_set_live),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedButton(
+                            enabled = !busy,
+                            onClick = {
+                                statusMessage = null
+                                isSettingStaticWallpaper = true
+                                val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+                                val aw = if (isLandscape) 16 else 9
+                                val ah = if (isLandscape) 9 else 16
+                                exportJob = scope.launch {
+                                    val res = PosterExporter.exportPoster(
+                                        context = context,
+                                        scene = scene,
+                                        animTimeSec = currentAnimTimeSec,
+                                        aspectWidth = aw,
+                                        aspectHeight = ah
+                                    )
+                                    isSettingStaticWallpaper = false
+                                    res.fold(
+                                        onSuccess = { saved ->
+                                            val opened = WallpaperHelper.launchStaticWallpaperSetter(context, saved.contentUri)
+                                            if (!opened) {
+                                                statusMessage = context.getString(R.string.wallpaper_picker_unavailable)
+                                            }
+                                        },
+                                        onFailure = { err ->
+                                            statusMessage = err.message ?: context.getString(R.string.wallpaper_picker_unavailable)
+                                        }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            border = BorderStroke(1.dp, SubtleBorder)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.wallpaper_action_set_static),
+                                color = SoftWhite
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. 3840px Poster card
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = ElevatedSurface,
@@ -135,7 +238,7 @@ fun ExportSheet(
                         Button(
                             enabled = !busy,
                             onClick = {
-                                errorMessage = null
+                                statusMessage = null
                                 posterResult = null
                                 isExportingPoster = true
                                 val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -152,7 +255,7 @@ fun ExportSheet(
                                     isExportingPoster = false
                                     res.fold(
                                         onSuccess = { posterResult = it },
-                                        onFailure = { errorMessage = it.message ?: "Poster export failed." }
+                                        onFailure = { statusMessage = it.message ?: "Poster export failed." }
                                     )
                                 }
                             },
@@ -200,7 +303,7 @@ fun ExportSheet(
                 }
             }
 
-            // 2. 12s 1080p/30fps Orbit Video card
+            // 3. 12s 1080p/30fps Orbit Video card
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = ElevatedSurface,
@@ -249,7 +352,7 @@ fun ExportSheet(
                         Button(
                             enabled = !busy,
                             onClick = {
-                                errorMessage = null
+                                statusMessage = null
                                 videoResult = null
                                 videoFrameDone = 0
                                 videoProgress = 0f
@@ -267,10 +370,10 @@ fun ExportSheet(
                                         )
                                         res.fold(
                                             onSuccess = { videoResult = it },
-                                            onFailure = { errorMessage = it.message ?: "Video export failed." }
+                                            onFailure = { statusMessage = it.message ?: "Video export failed." }
                                         )
                                     } catch (_: CancellationException) {
-                                        errorMessage = context.getString(R.string.export_cancelled)
+                                        statusMessage = context.getString(R.string.export_cancelled)
                                     } finally {
                                         isExportingVideo = false
                                     }
@@ -325,9 +428,9 @@ fun ExportSheet(
                 }
             }
 
-            errorMessage?.let { err ->
+            statusMessage?.let { msg ->
                 Text(
-                    text = err,
+                    text = msg,
                     style = MaterialTheme.typography.bodySmall,
                     color = WarmAmber
                 )

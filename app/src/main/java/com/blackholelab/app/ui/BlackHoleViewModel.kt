@@ -79,6 +79,12 @@ class BlackHoleViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    suspend fun flushSettingsNow() {
+        saveJob?.cancel()
+        val current = _uiState.value
+        settingsRepository.save(current.scene, current.activePresetId)
+    }
+
     fun selectDestination(destination: AppDestination) {
         _uiState.update {
             it.copy(

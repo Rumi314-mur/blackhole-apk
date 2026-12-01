@@ -10,7 +10,13 @@
     <string name="action_resume">চালান</string>
     <string name="action_reset_camera">ক্যামেরা রিসেট</string>
     <string name="action_save_frame">ফ্রেম সংরক্ষণ (PNG)</string>
-    <string name="action_export_studio">পোস্টার ও ভিডিও এক্সপোর্ট…</string>
+    <string name="action_set_wallpaper">লাইভ ওয়ালপেপার সেট করুন</string>
+    <string name="action_export_studio">ওয়ালপেপার, পোস্টার ও ভিডিও…</string>
+    <string name="wallpaper_section_title">ব্ল্যাক হোল ওয়ালপেপার</string>
+    <string name="wallpaper_section_desc">৩ডি অ্যানিমেটেড লাইভ ওয়ালপেপার: আপনার বর্তমান স্পিন, তাপমাত্রা ও ক্যামেরা অ্যাঙ্গেল ব্যবহার করে এবং অদৃশ্য হলে ব্যাটারি বাঁচাতে নিজেই থেমে যায়।</string>
+    <string name="wallpaper_action_set_live">৩ডি লাইভ ওয়ালপেপার সেট করুন</string>
+    <string name="wallpaper_action_set_static">বর্তমান ফ্রেম স্ট্যাটিক ওয়ালপেপার করুন</string>
+    <string name="wallpaper_picker_unavailable">এই ফোনে সরাসরি ওয়ালপেপার পিকার খোলা যায়নি। ফোনের Wallpapers সেটিংস থেকে Black Hole Lab নির্বাচন করুন।</string>
     <string name="action_done">সম্পন্ন</string>
     <string name="action_reset">রিসেট</string>
     <string name="action_close">বন্ধ করুন</string>

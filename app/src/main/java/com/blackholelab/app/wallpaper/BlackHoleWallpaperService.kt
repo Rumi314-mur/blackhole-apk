@@ -12,9 +12,11 @@ import kotlinx.coroutines.runBlocking
 /**
  * Battery-conscious OpenGL ES 3.0 live wallpaper for Black Hole Lab.
  *
+ * - Uses the exact same Interstellar-style black_hole.frag shader as Explore.
  * - Pauses rendering completely whenever the wallpaper is invisible (onVisibilityChanged(false)),
  *   consuming zero GPU cycles when apps are open or the screen is off.
- * - Caps animation frame rate (~24 fps) and uses the user's saved local settings from DataStore.
+ * - Reloads the user's latest DataStore SceneState whenever the wallpaper becomes visible again,
+ *   so any spin, temperature, or camera change made in Explore appears on the home screen.
  */
 class BlackHoleWallpaperService : WallpaperService() {
 
@@ -33,14 +35,21 @@ class BlackHoleWallpaperService : WallpaperService() {
 
         private var renderThread: Thread? = null
 
+        private fun reloadSceneAsync() {
+            Thread({
+                val repo = SettingsRepository(applicationContext)
+                val loaded = runCatching {
+                    runBlocking { repo.settingsFlow.first().scene }
+                }.getOrNull() ?: return@Thread
+                scene = loaded.copy(
+                    appearance = loaded.appearance.copy(quality = RenderQuality.MEDIUM)
+                )
+            }, "BlackHoleWallpaperSync").start()
+        }
+
         override fun onCreate(surfaceHolder: SurfaceHolder?) {
             super.onCreate(surfaceHolder)
-            val repo = SettingsRepository(applicationContext)
-            scene = runCatching {
-                runBlocking { repo.settingsFlow.first().scene }
-            }.getOrDefault(SceneState()).let { loaded ->
-                loaded.copy(appearance = loaded.appearance.copy(quality = RenderQuality.MEDIUM))
-            }
+            reloadSceneAsync()
         }
 
         override fun onSurfaceCreated(holder: SurfaceHolder) {
@@ -65,6 +74,9 @@ class BlackHoleWallpaperService : WallpaperService() {
 
         override fun onVisibilityChanged(isVisible: Boolean) {
             super.onVisibilityChanged(isVisible)
+            if (isVisible) {
+                reloadSceneAsync()
+            }
             synchronized(lock) {
                 visible = isVisible
                 lock.notifyAll()
@@ -131,11 +143,12 @@ class BlackHoleWallpaperService : WallpaperService() {
                         val now = System.nanoTime()
                         val dt = ((now - lastNanos) / 1_000_000_000.0).toFloat().coerceIn(0f, 0.1f)
                         lastNanos = now
-                        if (!scene.appearance.reducedMotion) {
-                            animTime += dt * scene.disk.rotationSpeed * 0.65f
+                        val currentScene = scene
+                        if (!currentScene.appearance.reducedMotion) {
+                            animTime += dt * currentScene.disk.rotationSpeed * 0.65f
                         }
 
-                        renderer?.renderFrame(scene = scene, animTimeSec = animTime, viewportOffsetY = 0.0f)
+                        renderer?.renderFrame(scene = currentScene, animTimeSec = animTime, viewportOffsetY = 0.0f)
                         renderer?.swapBuffers(now)
 
                         // Cap at ~24 fps for battery efficiency
